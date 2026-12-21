@@ -17,7 +17,7 @@ On the site you choose what your page shows, or hide it.
 
 ## Skip in queue
 
-Press Skip in queue on a player's page on merolmuspi.dev and you leave ranked matches with them before they start, then queue again. It uses the game's own button for that, the one it shows after a ranked game. Leaving before the start costs no rating. The list stays in your browser: the site keeps it in its own storage and the extension or userscript copies it from there when you visit. It is never sent anywhere. Players > Skipped lists who you skip.
+Players you skip in the ranked queue: when one of them is in a ranked match, it leaves before the game starts and queues again. It uses the game's own button for that, the one it shows after a ranked game. Leaving before the start costs no rating. Add them on the Me page on merolmuspi.dev (Skip in queue, a search over known players), in the extension's popup or with Skip in queue in the userscript menu. Whichever was changed last wins when you visit the site. The list stays in your browser and is never sent anywhere.
 
 ## Install
 
