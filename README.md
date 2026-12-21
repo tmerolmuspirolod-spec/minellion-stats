@@ -15,6 +15,10 @@ It also asks the site for a random token once, to tell your games apart, and for
 
 On the site you choose what your page shows, or hide it.
 
+## Skip in queue
+
+Press Skip in queue on a player's page on merolmuspi.dev and you leave ranked matches with them before they start, then queue again. It uses the game's own button for that, the one it shows after a ranked game. Leaving before the start costs no rating. The list stays in your browser: the site keeps it in its own storage and the extension or userscript copies it from there when you visit. It is never sent anywhere. Players > Skipped lists who you skip.
+
 ## Install
 
 Userscript: install Violentmonkey or Tampermonkey, then open https://merolmuspi.dev/minellion-stats.user.js. Settings and Pause are in the userscript manager's menu.

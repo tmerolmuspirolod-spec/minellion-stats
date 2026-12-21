@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         minellion stats
 // @namespace    https://merolmuspi.dev
-// @version      0.1.0
-// @description  Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page
+// @version      0.2.0
+// @description  Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page, and leaves ranked matches with players you skip before they start
 // @match        https://minellion.io/*
+// @match        https://merolmuspi.dev/*
 // @run-at       document-start
 // @inject-into  page
 // @grant        GM_xmlhttpRequest
@@ -24,6 +25,8 @@
 //     seat in it, the same three values the game puts in its own stream address. With them the
 //     site opens a read only copy of that stream.
 //   POST /api/login when you press Settings, for a one time sign in link.
+// The players you skip in the ranked queue stay in this browser: on merolmuspi.dev it copies them
+// from the site, where Skip in queue keeps them, and sends them nowhere.
 
 (() => {
   "use strict";
@@ -32,6 +35,13 @@
   const SITE = GM_getValue("site", "https://merolmuspi.dev");
   const TAG = "[minellion stats]";
   const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+
+  if (location.hostname !== "minellion.io") {
+    const keep = (list) => Array.isArray(list) && GM_setValue("skip", list.map((n) => String(n).toLowerCase()));
+    try { keep(JSON.parse(page.localStorage.getItem("skip") || "[]")); } catch {}
+    page.addEventListener("message", (e) => { if (e.origin === location.origin && e.data) keep(e.data.minellionSkip); });
+    return;
+  }
 
   const post = (path, body, token) =>
     new Promise((ok, fail) => {
@@ -89,6 +99,22 @@
     }
   }
 
+  // Skip in queue: in a ranked room before the game starts, someone on your list means leaving and
+  // queueing again. It presses the game's own button for that, the one it shows after a ranked
+  // game. Leaving before the start costs no rating.
+  const started = new Set(), left = new Set();
+  function check(me, st) {
+    if (!st || st.ranked !== true || !st.code) return;
+    if (["round", "boom", "over"].includes(st.phase)) return void started.add(st.code);
+    const list = new Set(GM_getValue("skip", []));
+    if (started.has(st.code) || left.has(st.code) || !list.size) return;
+    const who = (st.players || []).find((p) => p.id !== me && list.has(String(p.name || "").toLowerCase()));
+    if (!who) return;
+    left.add(st.code);
+    console.info(TAG, `${who.name} is on your skip list, leaving before the game starts`);
+    setTimeout(() => page.document.getElementById("againBtn")?.click(), 400 + Math.random() * 600);
+  }
+
   // The game opens /api/party/events?code=..&id=..&key=.. when you are in a room.
   const Native = page.EventSource;
   page.EventSource = class extends Native {
@@ -98,7 +124,15 @@
         const u = new URL(String(url), location.href);
         if (u.origin === location.origin && u.pathname === "/api/party/events") {
           const q = u.searchParams;
-          if (q.get("code") && q.get("id") && q.get("key")) sendSeat({ code: q.get("code"), id: q.get("id"), key: q.get("key") });
+          if (q.get("code") && q.get("id") && q.get("key")) {
+            sendSeat({ code: q.get("code"), id: q.get("id"), key: q.get("key") });
+            this.addEventListener("message", (e) => {
+              try {
+                const v = JSON.parse(e.data);
+                if (v?.state) check(q.get("id"), { ...v.state, code: v.state.code ?? q.get("code") });
+              } catch {}
+            });
+          }
         }
       } catch {}
     }

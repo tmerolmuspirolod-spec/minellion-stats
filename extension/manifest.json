@@ -1,16 +1,62 @@
 {
   "manifest_version": 3,
   "name": "minellion stats",
-  "version": "0.1.0",
-  "description": "Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://merolmuspi.dev/*"],
-  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
-  "content_scripts": [
-    { "matches": ["https://minellion.io/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_start" },
-    { "matches": ["https://minellion.io/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  "version": "0.2.0",
+  "description": "Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page, and leaves ranked matches with players you skip before they start.",
+  "permissions": [
+    "storage"
   ],
-  "action": { "default_popup": "popup.html", "default_title": "minellion stats" },
-  "icons": { "48": "icon.png", "128": "icon.png" },
-  "browser_specific_settings": { "gecko": { "id": "minellion-stats@merolmuspi.dev", "strict_min_version": "128.0" } }
+  "host_permissions": [
+    "https://merolmuspi.dev/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://minellion.io/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://minellion.io/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://merolmuspi.dev/*"
+      ],
+      "js": [
+        "site.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "minellion stats"
+  },
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "minellion-stats@merolmuspi.dev",
+      "strict_min_version": "128.0"
+    }
+  }
 }

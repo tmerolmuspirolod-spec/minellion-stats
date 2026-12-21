@@ -1,7 +1,8 @@
 const $ = (s) => document.querySelector(s);
 
 async function show() {
-  const { paused, last } = await chrome.storage.local.get(["paused", "last"]);
+  const { paused, last, skip } = await chrome.storage.local.get(["paused", "last", "skip"]);
+  $("#skip").textContent = skip?.length ? `Skips ${skip.length} ${skip.length === 1 ? "player" : "players"} in ranked.` : "";
   $("#pause").textContent = paused ? "Resume" : "Pause";
   $("#pause").classList.toggle("on", !!paused);
   const el = $("#last");
