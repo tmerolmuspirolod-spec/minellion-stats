@@ -36,10 +36,25 @@
   const TAG = "[minellion stats]";
   const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
 
+  // the players you skip in the ranked queue: the same here and on the site, whichever changed last
+  const keep = (list, t) => {
+    if (!Array.isArray(list)) return;
+    GM_setValue("skip", [...new Set(list.map((n) => String(n).trim().toLowerCase()).filter(Boolean))]);
+    GM_setValue("skip_t", t || Date.now());
+  };
+  GM_registerMenuCommand("Skip in queue", () => {
+    const v = prompt("Players to skip in the ranked queue, separated by commas. Ranked matches with them are left before they start.", GM_getValue("skip", []).join(", "));
+    if (v != null) keep(v.split(","));
+  });
+
   if (location.hostname !== "minellion.io") {
-    const keep = (list) => Array.isArray(list) && GM_setValue("skip", list.map((n) => String(n).toLowerCase()));
-    try { keep(JSON.parse(page.localStorage.getItem("skip") || "[]")); } catch {}
-    page.addEventListener("message", (e) => { if (e.origin === location.origin && e.data) keep(e.data.minellionSkip); });
+    let site = { list: [], t: 0 };
+    try { site = { list: JSON.parse(page.localStorage.getItem("skip") || "[]"), t: Number(page.localStorage.getItem("skip_t") || 0) }; } catch {}
+    const mine = GM_getValue("skip_t", 0);
+    const give = () => page.postMessage({ minellionSkipFrom: GM_getValue("skip", []), t: mine }, location.origin);
+    if (mine > site.t) page.addEventListener("load", give);
+    else if (site.t > mine) keep(site.list, site.t);
+    page.addEventListener("message", (e) => { if (e.origin === location.origin && Array.isArray(e.data?.minellionSkip) && e.data.t) keep(e.data.minellionSkip, e.data.t); });
     return;
   }
 

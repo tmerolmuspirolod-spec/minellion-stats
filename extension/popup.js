@@ -1,8 +1,8 @@
 const $ = (s) => document.querySelector(s);
 
 async function show() {
-  const { paused, last, skip } = await chrome.storage.local.get(["paused", "last", "skip"]);
-  $("#skip").textContent = skip?.length ? `Skips ${skip.length} ${skip.length === 1 ? "player" : "players"} in ranked.` : "";
+  const { paused, last } = await chrome.storage.local.get(["paused", "last"]);
+  skips();
   $("#pause").textContent = paused ? "Resume" : "Pause";
   $("#pause").classList.toggle("on", !!paused);
   const el = $("#last");
@@ -31,5 +31,39 @@ $("#settings").addEventListener("click", async () => {
   }
   $("#settings").textContent = "Settings";
 });
+
+// the players skipped in the ranked queue, kept here and on merolmuspi.dev: whichever changed last wins
+async function skips() {
+  const { skip = [] } = await chrome.storage.local.get("skip");
+  const el = $("#skips");
+  el.textContent = "";
+  if (!skip.length) {
+    el.innerHTML = `<div class="none">No one.</div>`;
+    return;
+  }
+  for (const n of skip) {
+    const row = document.createElement("div");
+    const name = document.createElement("span");
+    name.textContent = n;
+    const x = document.createElement("button");
+    x.textContent = "Remove";
+    x.addEventListener("click", () => setSkip(skip.filter((m) => m !== n)));
+    row.append(name, x);
+    el.append(row);
+  }
+}
+async function setSkip(list) {
+  await chrome.storage.local.set({ skip: [...new Set(list)], skip_t: Date.now() });
+  skips();
+}
+$("#add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const n = $("#name").value.trim().toLowerCase();
+  if (!n) return;
+  const { skip = [] } = await chrome.storage.local.get("skip");
+  $("#name").value = "";
+  setSkip([...skip, n]);
+});
+
 
 show();

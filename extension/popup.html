@@ -6,7 +6,15 @@
   body { margin: 0; width: 240px; background: #0b0b0b; color: #e6e6e6; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; }
   header { padding: 10px 12px; border-bottom: 1px solid #262626; color: #ffaa00; font-size: 14px; }
   #last { padding: 10px 12px; color: #858585; min-height: 18px; }
-  #skip { padding: 0 12px 10px; color: #858585; }
+  .sec { padding: 10px 12px 6px; border-top: 1px solid #262626; color: #858585; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; }
+  #skips { padding: 0 12px; max-height: 180px; overflow: auto; }
+  #skips div { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid #1c1c1c; }
+  #skips div button { flex: none; padding: 1px 6px; color: #858585; }
+  #skips .none { color: #4a4a4a; border: 0; }
+  form { display: flex; gap: 6px; padding: 8px 12px 12px; margin: 0; }
+  input { flex: 1; min-width: 0; font: inherit; color: #e6e6e6; background: #141414; border: 1px solid #363636; padding: 6px; border-radius: 0; outline: none; }
+  input:focus { border-color: #55ff55; }
+  form button { flex: none; }
   #last.ok { color: #55ff55; } #last.bad { color: #ff5555; }
   .row { display: flex; gap: 6px; padding: 0 12px 12px; }
   button { flex: 1; font: inherit; color: #e6e6e6; background: #141414; border: 1px solid #363636; padding: 6px; cursor: pointer; border-radius: 0; }
@@ -17,8 +25,10 @@
 <body>
 <header>minellion stats</header>
 <div id="last">No game sent yet.</div>
-<div id="skip"></div>
 <div class="row"><button id="pause">Pause</button><button id="settings">Settings</button></div>
+<div class="sec" title="Ranked matches with them are left before they start">Skip in queue</div>
+<div id="skips"></div>
+<form id="add"><input id="name" placeholder="Name" autocomplete="off" spellcheck="false"><button>Add</button></form>
 <script src="popup.js"></script>
 </body>
 </html>
