@@ -17,7 +17,7 @@ On the site you choose what your page shows, or hide it.
 
 ## Skip in queue
 
-Players you skip in the ranked queue: when one of them is in a ranked match, it leaves before the game starts and queues again. It uses the game's own button for that, the one it shows after a ranked game. Leaving before the start costs no rating. Add them on the Me page on merolmuspi.dev (Skip in queue, a search over known players), in the extension's popup or with Skip in queue in the userscript menu. Whichever was changed last wins when you visit the site. It also finds them under a new name: the game gives every player a mark that stays the same, and the marks of the players in your ranked rooms are kept with their names. So you must have met them once under the name on your list. The list and the marks stay in your browser and are never sent anywhere.
+Players you skip in the ranked queue: when one of them is in a ranked match, it leaves before the game starts and queues again. It uses the game's own button for that, the one it shows after a ranked game. Leaving before the start costs no rating. Add them on the Me page on merolmuspi.dev (Skip in queue, a search over known players), in the extension's popup or with Skip in queue in the userscript menu. Whichever was changed last wins when you visit the site. It also finds them under a new name: the game gives every player a mark that stays the same, and the marks of the players in your ranked rooms are kept with their names. For players you have not met it gets the list of name changes from the site at most once an hour, the same list for everyone. The list and the marks stay in your browser and are never sent anywhere.
 
 ## Install
 

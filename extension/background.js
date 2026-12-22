@@ -4,6 +4,7 @@
 //     seat in it, the same three values the game puts in its own stream address. With them the
 //     site opens a read only copy of that stream.
 //   POST /api/login when you press Settings, for a one time sign in link.
+//   GET /api/names at most once an hour: who changed their name, the same list for everyone.
 
 const SITE = "https://merolmuspi.dev";
 
@@ -61,7 +62,19 @@ async function sendSeat(seat) {
   }
 }
 
+async function names() {
+  const { renames_t = 0 } = await chrome.storage.local.get("renames_t");
+  if (Date.now() - renames_t < 3600_000) return;
+  await chrome.storage.local.set({ renames_t: Date.now() });
+  const v = await fetch(SITE + "/api/names").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (Array.isArray(v?.names)) await chrome.storage.local.set({ renames: v.names });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.names) {
+    names();
+    return;
+  }
   if (msg.seat && sender.url && new URL(sender.url).origin === "https://minellion.io") {
     sendSeat(msg.seat);
     return;

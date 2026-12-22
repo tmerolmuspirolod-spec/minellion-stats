@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         minellion stats
 // @namespace    https://merolmuspi.dev
-// @version      0.3.0
+// @version      0.4.0
 // @description  Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page, and leaves ranked matches with players you skip before they start
 // @match        https://minellion.io/*
 // @match        https://merolmuspi.dev/*
@@ -25,6 +25,7 @@
 //     seat in it, the same three values the game puts in its own stream address. With them the
 //     site opens a read only copy of that stream.
 //   POST /api/login when you press Settings, for a one time sign in link.
+//   GET /api/names at most once an hour: who changed their name, the same list for everyone.
 // The players you skip in the ranked queue stay in this browser: on merolmuspi.dev it copies them
 // from the site, where Skip in queue keeps them, and sends them nowhere. So do the marks that tell it
 // who is who in your ranked rooms after a name change.
@@ -133,6 +134,25 @@
     for (const n of Object.keys(marks).slice(0, -MARKS)) delete marks[n];
     return changed;
   }
+  // who changed their name, from the site, old name to the one now
+  async function renames() {
+    if (Date.now() - GM_getValue("renames_t", 0) < 3600_000) return;
+    GM_setValue("renames_t", Date.now());
+    GM_xmlhttpRequest({
+      method: "GET",
+      url: SITE + "/api/names",
+      timeout: 15000,
+      onload: (r) => {
+        try {
+          const v = JSON.parse(r.responseText);
+          if (r.status === 200 && Array.isArray(v.names)) GM_setValue("renames", v.names);
+        } catch {}
+      },
+    });
+  }
+  renames();
+  // the names on your list with the ones those players have now
+  const withNew = (list, names) => new Set([...list, ...names.filter(([old]) => list.has(old)).map(([, now]) => now)]);
   const skips = (list, marks) => {
     const mks = new Set([...list].flatMap((n) => (Object.hasOwn(marks, n) ? marks[n] : [])));
     return (p) => list.has(String(p.name || "").toLowerCase()) || (!!p.mk && mks.has(p.mk));
@@ -147,7 +167,8 @@
     const marks = GM_getValue("marks", {});
     if (learn(me, st.players || [], marks)) GM_setValue("marks", marks);
     if (["round", "boom", "over"].includes(st.phase)) return void started.add(st.code);
-    const list = new Set(GM_getValue("skip", []));
+    renames();
+    const list = withNew(new Set(GM_getValue("skip", [])), GM_getValue("renames", []));
     if (started.has(st.code) || left.has(st.code) || !list.size) return;
     const skip = skips(list, marks);
     const who = (st.players || []).find((p) => p.id !== me && skip(p));

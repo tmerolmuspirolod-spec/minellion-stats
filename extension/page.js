@@ -2,9 +2,11 @@
 // a room), it passes those three values to bridge.js, and watches the room for players to skip.
 (() => {
   const TAG = "[minellion stats]";
-  let skip = new Set(), marks = {};
+  let skip = new Set(), marks = {}, renames = [];
   window.addEventListener("message", (e) => {
     if (e.source === window && e.origin === location.origin && Array.isArray(e.data?.minellionStatsSkip)) skip = new Set(e.data.minellionStatsSkip.map((n) => String(n).toLowerCase()));
+    // who changed their name, from the site, old name to the one now
+    if (e.source === window && e.origin === location.origin && Array.isArray(e.data?.minellionStatsNames)) renames = e.data.minellionStatsNames;
     // from storage, with what this page learned before they came or another tab did not know
     const old = e.source === window && e.origin === location.origin && e.data?.minellionStatsMarks;
     if (old && typeof old === "object") {
@@ -32,6 +34,8 @@
     for (const n of Object.keys(marks).slice(0, -MARKS)) delete marks[n];
     return changed;
   }
+  // the names on your list with the ones those players have now
+  const withNew = (list, names) => new Set([...list, ...names.filter(([old]) => list.has(old)).map(([, now]) => now)]);
   const skips = (list, marks) => {
     const mks = new Set([...list].flatMap((n) => (Object.hasOwn(marks, n) ? marks[n] : [])));
     return (p) => list.has(String(p.name || "").toLowerCase()) || (!!p.mk && mks.has(p.mk));
@@ -68,7 +72,7 @@
           this.addEventListener("message", (e) => {
             try {
               const v = JSON.parse(e.data);
-              if (v?.state) check(me, { ...v.state, code: v.state.code ?? q.get("code") }, skip);
+              if (v?.state) check(me, { ...v.state, code: v.state.code ?? q.get("code") }, withNew(skip, renames));
             } catch {}
           });
         }
