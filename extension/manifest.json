@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "minellion stats",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page, and leaves ranked matches with players you skip before they start.",
   "permissions": [
     "storage"

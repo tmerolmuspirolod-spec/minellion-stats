@@ -2,10 +2,40 @@
 // a room), it passes those three values to bridge.js, and watches the room for players to skip.
 (() => {
   const TAG = "[minellion stats]";
-  let skip = new Set();
+  let skip = new Set(), marks = {};
   window.addEventListener("message", (e) => {
     if (e.source === window && e.origin === location.origin && Array.isArray(e.data?.minellionStatsSkip)) skip = new Set(e.data.minellionStatsSkip.map((n) => String(n).toLowerCase()));
+    // from storage, with what this page learned before they came or another tab did not know
+    const old = e.source === window && e.origin === location.origin && e.data?.minellionStatsMarks;
+    if (old && typeof old === "object") {
+      const all = { ...old };
+      for (const [n, m] of Object.entries(marks)) all[n] = [...new Set([...(Object.hasOwn(all, n) ? all[n] : []), ...m])].slice(-5);
+      marks = all;
+    }
   });
+
+  // The game gives every player a mark that stays the same when they change their name. The marks of
+  // the players in your ranked rooms are kept in this browser with the name they had, so someone
+  // you skip is still found under a new one. Never sent anywhere.
+  const MARKS = 3000;
+  const given = (n) => /^player\s*\d+$/.test(n);
+  function learn(me, players, marks) {
+    let changed = false;
+    for (const p of players) {
+      const n = String(p.name || "").toLowerCase();
+      if (p.id === me || !p.mk || !n || given(n) || (Object.hasOwn(marks, n) && marks[n].includes(p.mk))) continue;
+      const had = Object.hasOwn(marks, n) ? marks[n] : [];
+      delete marks[n];
+      marks[n] = [...had, p.mk].slice(-5);
+      changed = true;
+    }
+    for (const n of Object.keys(marks).slice(0, -MARKS)) delete marks[n];
+    return changed;
+  }
+  const skips = (list, marks) => {
+    const mks = new Set([...list].flatMap((n) => (Object.hasOwn(marks, n) ? marks[n] : [])));
+    return (p) => list.has(String(p.name || "").toLowerCase()) || (!!p.mk && mks.has(p.mk));
+  };
 
   // Skip in queue: in a ranked room before the game starts, someone on your list (kept in this
   // browser, from Skip in queue on merolmuspi.dev) means leaving and queueing again. It presses the
@@ -14,9 +44,11 @@
   const started = new Set(), left = new Set();
   function check(me, st, list) {
     if (!st || st.ranked !== true || !st.code) return;
+    if (learn(me, st.players || [], marks)) window.postMessage({ minellionStatsLearned: marks }, location.origin);
     if (["round", "boom", "over"].includes(st.phase)) return void started.add(st.code);
     if (started.has(st.code) || left.has(st.code) || !list.size) return;
-    const who = (st.players || []).find((p) => p.id !== me && list.has(String(p.name || "").toLowerCase()));
+    const skipped = skips(list, marks);
+    const who = (st.players || []).find((p) => p.id !== me && skipped(p));
     if (!who) return;
     left.add(st.code);
     console.info(TAG, `${who.name} is on your skip list, leaving before the game starts`);

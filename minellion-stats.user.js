@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         minellion stats
 // @namespace    https://merolmuspi.dev
-// @version      0.2.0
+// @version      0.3.0
 // @description  Sends your seat in a minellion.io game to merolmuspi.dev, which records the game for your stats page, and leaves ranked matches with players you skip before they start
 // @match        https://minellion.io/*
 // @match        https://merolmuspi.dev/*
@@ -26,7 +26,8 @@
 //     site opens a read only copy of that stream.
 //   POST /api/login when you press Settings, for a one time sign in link.
 // The players you skip in the ranked queue stay in this browser: on merolmuspi.dev it copies them
-// from the site, where Skip in queue keeps them, and sends them nowhere.
+// from the site, where Skip in queue keeps them, and sends them nowhere. So do the marks that tell it
+// who is who in your ranked rooms after a name change.
 
 (() => {
   "use strict";
@@ -114,16 +115,42 @@
     }
   }
 
+  // The game gives every player a mark that stays the same when they change their name. The marks of
+  // the players in your ranked rooms are kept in this browser with the name they had, so someone
+  // you skip is still found under a new one. Never sent anywhere.
+  const MARKS = 3000;
+  const given = (n) => /^player\s*\d+$/.test(n);
+  function learn(me, players, marks) {
+    let changed = false;
+    for (const p of players) {
+      const n = String(p.name || "").toLowerCase();
+      if (p.id === me || !p.mk || !n || given(n) || (Object.hasOwn(marks, n) && marks[n].includes(p.mk))) continue;
+      const had = Object.hasOwn(marks, n) ? marks[n] : [];
+      delete marks[n];
+      marks[n] = [...had, p.mk].slice(-5);
+      changed = true;
+    }
+    for (const n of Object.keys(marks).slice(0, -MARKS)) delete marks[n];
+    return changed;
+  }
+  const skips = (list, marks) => {
+    const mks = new Set([...list].flatMap((n) => (Object.hasOwn(marks, n) ? marks[n] : [])));
+    return (p) => list.has(String(p.name || "").toLowerCase()) || (!!p.mk && mks.has(p.mk));
+  };
+
   // Skip in queue: in a ranked room before the game starts, someone on your list means leaving and
   // queueing again. It presses the game's own button for that, the one it shows after a ranked
   // game. Leaving before the start costs no rating.
   const started = new Set(), left = new Set();
   function check(me, st) {
     if (!st || st.ranked !== true || !st.code) return;
+    const marks = GM_getValue("marks", {});
+    if (learn(me, st.players || [], marks)) GM_setValue("marks", marks);
     if (["round", "boom", "over"].includes(st.phase)) return void started.add(st.code);
     const list = new Set(GM_getValue("skip", []));
     if (started.has(st.code) || left.has(st.code) || !list.size) return;
-    const who = (st.players || []).find((p) => p.id !== me && list.has(String(p.name || "").toLowerCase()));
+    const skip = skips(list, marks);
+    const who = (st.players || []).find((p) => p.id !== me && skip(p));
     if (!who) return;
     left.add(st.code);
     console.info(TAG, `${who.name} is on your skip list, leaving before the game starts`);
